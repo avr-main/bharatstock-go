@@ -115,7 +115,7 @@ func (rg RequestGet) queryBuilder() (url.Values, error) {
 	return rg.query, nil
 }
 
-// Do validates the path, query parameters and output destination, sends the HTTP GET request,
+// Do validates the path, query parameters and output destination, sends the HTTP GET request
 // and decodes the JSON response body into output.
 //
 // output must be a non-nil pointer.
