@@ -158,6 +158,15 @@ func validatePage(page int, endpoint string) error {
 	return nil
 }
 
+// validateOffset verifies that offset is 0 or more.
+// If offset is less than 0, validateOffset returns an error that wraps [ErrInvalidArgument].
+func validateOffset(offset int, endpoint string) error {
+	if offset < minOffset {
+		return fmt.Errorf("%w: %s offset must not be less than %d (got %d)", ErrInvalidArgument, endpoint, minOffset, offset)
+	}
+	return nil
+}
+
 // validateAllowed trims whitespace from value and matches it case-insensitively against allowed.
 // validateAllowed returns the canonical entry from allowed or an error that wraps [ErrInvalidArgument] if no entry matches.
 func validateAllowed(value string, allowed []string, endpoint, field string) (string, error) {
