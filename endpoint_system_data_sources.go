@@ -20,7 +20,7 @@ func (ss *SystemService) DataSources() RequestDataSources {
 }
 
 // Do sends GET /v1/data-sources without authentication and omits the X-API-Key header.
-// If ctx is nil or rd was not constructed through [Client.System], Do returns an error that wraps [ErrInvalidArgument].
+// If ctx is nil or rds was not constructed through [Client.System], Do returns an error that wraps [ErrInvalidArgument].
 // Non-2xx responses return an [*APIError].
 // If a 2xx response body is larger than the configured size limit, Do returns an error that wraps [ErrResponseTooLarge].
 func (rds RequestDataSources) Do(ctx context.Context) (*DataSourcesReport, error) {
