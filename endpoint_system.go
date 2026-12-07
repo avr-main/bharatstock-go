@@ -20,81 +20,42 @@ func (ss *SystemService) getClient() *Client {
 
 // StatusReport represents the public health and data-integrity report from GET /v1/status.
 type StatusReport struct {
-	// Status is the overall status of the platform.
-	Status string `json:"status"`
-
-	// Summary is a human-readable summary of platform status.
-	Summary string `json:"summary"`
-
-	// LastVerified is the timestamp of the last verification run or nil when omitted.
-	LastVerified *time.Time `json:"last_verified"`
-
-	// ChecksTotal is the total number of automated checks.
-	ChecksTotal int `json:"checks_total"`
-
-	// ChecksPassing is the number of passing automated checks.
-	ChecksPassing int `json:"checks_passing"`
-
-	// Checks holds the automated check results.
-	Checks []StatusCheck `json:"checks"`
+	Status        string        `json:"status"`         // overall platform status
+	Summary       string        `json:"summary"`        // human-readable summary of platform status
+	LastVerified  *time.Time    `json:"last_verified"`  // timestamp of the last verification run or nil when unavailable
+	ChecksTotal   int           `json:"checks_total"`   // total number of automated checks
+	ChecksPassing int           `json:"checks_passing"` // number of passing automated checks
+	Checks        []StatusCheck `json:"checks"`         // automated check results across DATA and SYSTEMS groups
 }
 
 // StatusCheck represents one automated check in [StatusReport].
 type StatusCheck struct {
-	// Label is the human-readable name of the check.
-	Label string `json:"label"`
-
-	// Group is the group name for the check.
-	Group string `json:"group"`
-
-	// Category is the category name for the check.
-	Category string `json:"category"`
-
-	// Status is the check result status.
-	Status string `json:"status"`
-
-	// Detail is optional detail text for the check or nil when omitted.
-	Detail *string `json:"detail"`
-
-	// Scale is optional scale text for the check or nil when omitted.
-	Scale *string `json:"scale"`
+	Label    string  `json:"label"`    // human-readable check name
+	Group    string  `json:"group"`    // check group
+	Category string  `json:"category"` // check category
+	Status   string  `json:"status"`   // check result status
+	Detail   *string `json:"detail"`   // optional detail text for the check or nil when unavailable
+	Scale    *string `json:"scale"`    // optional scale text for the check or nil when unavailable
 }
 
 // PublicPlan represents a publicly listed pricing plan from GET /v1/plans.
 type PublicPlan struct {
-	// Code is the machine-readable plan code.
-	Code string `json:"code"`
-
-	// Name is the display name of the plan.
-	Name string `json:"name"`
-
-	// DailyRequestLimit is the maximum number of API requests permitted per day.
-	DailyRequestLimit int `json:"daily_request_limit"`
-
-	// PriceINRPerMonth is the monthly plan price in Indian Rupees (INR).
-	PriceINRPerMonth float64 `json:"price_inr_per_month"`
+	Code              string  `json:"code"`                // machine-readable plan code
+	Name              string  `json:"name"`                // public plan name
+	DailyRequestLimit int     `json:"daily_request_limit"` // maximum API requests permitted per day
+	PriceINRPerMonth  float64 `json:"price_inr_per_month"` // monthly plan price in INR
 }
 
 // DataSourcesReport represents the public data-provenance and attribution register from GET /v1/data-sources.
 type DataSourcesReport struct {
-	// Disclaimer is the attribution disclaimer text for served datasets.
-	Disclaimer string `json:"disclaimer"`
-
-	// Sources lists the attribution entries for served datasets.
-	Sources []DataSource `json:"sources"`
+	Disclaimer string       `json:"disclaimer"` // attribution disclaimer text for served datasets
+	Sources    []DataSource `json:"sources"`    // attribution entries for served datasets
 }
 
 // DataSource represents one dataset attribution entry in [DataSourcesReport].
 type DataSource struct {
-	// Dataset is the name of the served dataset.
-	Dataset string `json:"dataset"`
-
-	// Origin is the source exchange or organization for the dataset.
-	Origin string `json:"origin"`
-
-	// OriginType is the classification of the data origin.
-	OriginType string `json:"origin_type"`
-
-	// Note is a supplemental attribution note for the dataset.
-	Note string `json:"note"`
+	Dataset    string `json:"dataset"`     // name of the served dataset
+	Origin     string `json:"origin"`      // source exchange or organization for the dataset
+	OriginType string `json:"origin_type"` // classification of the data origin
+	Note       string `json:"note"`        // supplemental attribution note for the dataset
 }
