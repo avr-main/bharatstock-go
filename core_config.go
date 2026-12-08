@@ -7,7 +7,7 @@ import (
 )
 
 // Version is the semantic version of the bharatstock-go SDK.
-const Version = "0.0.1"
+const Version = "0.1.0"
 
 // DefaultBaseURL is the production base URL for the BharatStock API.
 const DefaultBaseURL = "https://bharatstockapi.com"
