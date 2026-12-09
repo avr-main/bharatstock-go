@@ -34,6 +34,8 @@ func TestStocksService_List_Do(t *testing.T) {
 						"sector": "Oil Gas & Consumable Fuels",
 						"exchange": "NSE",
 						"is_active": true,
+						"last_trading_date": null,
+						"delisting_date": null,
 						"market_cap": 19850000000000,
 						"market_cap_rank": 1,
 						"data_coverage": {
@@ -46,18 +48,33 @@ func TestStocksService_List_Do(t *testing.T) {
 						}
 					},
 					{
+						"symbol": "KFA",
+						"isin": "INE438A01022",
+						"company_name": "Kingfisher Airlines Ltd",
+						"sector": null,
+						"exchange": "NSE",
+						"is_active": false,
+						"last_trading_date": "2015-06-22",
+						"delisting_date": "2018-05-30",
+						"market_cap": null,
+						"market_cap_rank": null,
+						"data_coverage": null
+					},
+					{
 						"symbol": "OLDCO",
 						"isin": "INE000A00000",
 						"company_name": "Old Co Ltd",
 						"sector": null,
 						"exchange": "BSE",
 						"is_active": false,
+						"last_trading_date": "2023-11-10",
+						"delisting_date": null,
 						"market_cap": null,
 						"market_cap_rank": null,
 						"data_coverage": null
 					}
 				],
-				"pagination": {"page": 1, "page_size": 50, "total_items": 2, "total_pages": 1}
+				"pagination": {"page": 1, "page_size": 50, "total_items": 3, "total_pages": 1}
 			}`)
 		})
 
@@ -65,9 +82,9 @@ func TestStocksService_List_Do(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Stocks.List().Do() unexpected error: %v", err)
 		}
-		assertEqual(t, "len(Data)", len(got.Data), 2)
+		assertEqual(t, "len(Data)", len(got.Data), 3)
 		assertEqual(t, "Pagination", got.Pagination, bharatstock.Pagination{
-			Page: 1, PageSize: 50, TotalItems: 2, TotalPages: 1,
+			Page: 1, PageSize: 50, TotalItems: 3, TotalPages: 1,
 		})
 
 		first := got.Data[0]
@@ -77,6 +94,8 @@ func TestStocksService_List_Do(t *testing.T) {
 		assertPtrEqual(t, "Data[0].Sector", first.Sector, "Oil Gas & Consumable Fuels")
 		assertEqual(t, "Data[0].Exchange", first.Exchange, "NSE")
 		assertEqual(t, "Data[0].IsActive", first.IsActive, true)
+		assertNilPtr(t, "Data[0].LastTradingDate", first.LastTradingDate)
+		assertNilPtr(t, "Data[0].DelistingDate", first.DelistingDate)
 		assertPtrEqual(t, "Data[0].MarketCap", first.MarketCap, 19850000000000.0)
 		assertPtrEqual(t, "Data[0].MarketCapRank", first.MarketCapRank, 1)
 		if first.DataCoverage == nil {
@@ -92,12 +111,20 @@ func TestStocksService_List_Do(t *testing.T) {
 		})
 
 		second := got.Data[1]
-		assertEqual(t, "Data[1].Symbol", second.Symbol, "OLDCO")
+		assertEqual(t, "Data[1].Symbol", second.Symbol, "KFA")
 		assertEqual(t, "Data[1].IsActive", second.IsActive, false)
+		assertPtrEqual(t, "Data[1].LastTradingDate", second.LastTradingDate, "2015-06-22")
+		assertPtrEqual(t, "Data[1].DelistingDate", second.DelistingDate, "2018-05-30")
 		assertNilPtr(t, "Data[1].Sector", second.Sector)
 		assertNilPtr(t, "Data[1].MarketCap", second.MarketCap)
 		assertNilPtr(t, "Data[1].MarketCapRank", second.MarketCapRank)
 		assertNilPtr(t, "Data[1].DataCoverage", second.DataCoverage)
+
+		third := got.Data[2]
+		assertEqual(t, "Data[2].Symbol", third.Symbol, "OLDCO")
+		assertEqual(t, "Data[2].IsActive", third.IsActive, false)
+		assertPtrEqual(t, "Data[2].LastTradingDate", third.LastTradingDate, "2023-11-10")
+		assertNilPtr(t, "Data[2].DelistingDate", third.DelistingDate)
 	})
 
 	t.Run("filters_preserve_sector_case_and_immutability", func(t *testing.T) {
@@ -131,6 +158,115 @@ func TestStocksService_List_Do(t *testing.T) {
 			t.Fatalf("base Stocks.List().Do() unexpected error: %v", err)
 		}
 	})
+
+	t.Run("status_and_trading_on_encoding_and_immutability", func(t *testing.T) {
+		t.Parallel()
+
+		tests := []struct {
+			name      string
+			build     func(base bharatstock.RequestStocksList) bharatstock.RequestStocksList
+			wantQuery url.Values
+		}{
+			{
+				name: "status_listed_omits_active_only",
+				build: func(base bharatstock.RequestStocksList) bharatstock.RequestStocksList {
+					return base.Status("listed")
+				},
+				wantQuery: url.Values{
+					"page":      {"1"},
+					"page_size": {"50"},
+					"status":    {"listed"},
+				},
+			},
+			{
+				name: "status_delisted_normalizes_case_and_replaces_active_only",
+				build: func(base bharatstock.RequestStocksList) bharatstock.RequestStocksList {
+					return base.ActiveOnly(false).Status("  DELISTED ")
+				},
+				wantQuery: url.Values{
+					"page":      {"1"},
+					"page_size": {"50"},
+					"status":    {"delisted"},
+				},
+			},
+			{
+				name: "status_keeps_precedence_when_active_only_chained_after",
+				build: func(base bharatstock.RequestStocksList) bharatstock.RequestStocksList {
+					return base.Status("listed").ActiveOnly(false)
+				},
+				wantQuery: url.Values{
+					"page":      {"1"},
+					"page_size": {"50"},
+					"status":    {"listed"},
+				},
+			},
+			{
+				name: "trading_on_trimmed_with_default_active_only",
+				build: func(base bharatstock.RequestStocksList) bharatstock.RequestStocksList {
+					return base.TradingOn(" 2018-03-15 ")
+				},
+				wantQuery: url.Values{
+					"page":        {"1"},
+					"page_size":   {"50"},
+					"active_only": {"true"},
+					"trading_on":  {"2018-03-15"},
+				},
+			},
+			{
+				name: "status_and_trading_on_combined",
+				build: func(base bharatstock.RequestStocksList) bharatstock.RequestStocksList {
+					return base.Status("delisted").TradingOn("2018-03-15")
+				},
+				wantQuery: url.Values{
+					"page":       {"1"},
+					"page_size":  {"50"},
+					"status":     {"delisted"},
+					"trading_on": {"2018-03-15"},
+				},
+			},
+		}
+
+		for _, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				t.Parallel()
+
+				var calls atomic.Int32
+				c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+					if calls.Add(1) == 1 {
+						assertRequest(t, r, "/v1/stocks", tc.wantQuery, true)
+					} else {
+						assertRequest(t, r, "/v1/stocks", url.Values{
+							"page":        {"1"},
+							"page_size":   {"50"},
+							"active_only": {"true"},
+						}, true)
+					}
+					writeJSON(t, w, http.StatusOK, `{"data":[],"pagination":{"page":1,"page_size":50,"total_items":0,"total_pages":0}}`)
+				})
+
+				base := c.Stocks.List()
+				if _, err := tc.build(base).Do(t.Context()); err != nil {
+					t.Fatalf("derived Stocks.List().Do() unexpected error: %v", err)
+				}
+				if _, err := base.Do(t.Context()); err != nil {
+					t.Fatalf("base Stocks.List().Do() unexpected error: %v", err)
+				}
+			})
+		}
+	})
+
+	t.Run("trading_on_403_forbidden", func(t *testing.T) {
+		t.Parallel()
+
+		c := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
+			writeJSON(t, w, http.StatusForbidden, `{"detail":"trading_on requires Developer plan"}`)
+		})
+
+		_, err := c.Stocks.List().TradingOn("2018-03-15").Do(t.Context())
+		if !errors.Is(err, bharatstock.ErrForbidden) {
+			t.Fatalf("Stocks.List().TradingOn().Do() err = %v, want ErrForbidden", err)
+		}
+	})
 }
 
 func TestStocksService_List_ValidationAndIter(t *testing.T) {
@@ -158,6 +294,11 @@ func TestStocksService_List_ValidationAndIter(t *testing.T) {
 			{name: "page_size_above_max", call: func() error { _, err := c.Stocks.List().PageSize(201).Do(t.Context()); return err }},
 			{name: "empty_query", call: func() error { _, err := c.Stocks.List().Query("  ").Do(t.Context()); return err }},
 			{name: "empty_sector", call: func() error { _, err := c.Stocks.List().Sector("").Do(t.Context()); return err }},
+			{name: "empty_status", call: func() error { _, err := c.Stocks.List().Status("").Do(t.Context()); return err }},
+			{name: "invalid_status", call: func() error { _, err := c.Stocks.List().Status("active").Do(t.Context()); return err }},
+			{name: "empty_trading_on", call: func() error { _, err := c.Stocks.List().TradingOn("  ").Do(t.Context()); return err }},
+			{name: "unpadded_trading_on", call: func() error { _, err := c.Stocks.List().TradingOn("2018-3-15").Do(t.Context()); return err }},
+			{name: "invalid_calendar_trading_on", call: func() error { _, err := c.Stocks.List().TradingOn("2018-02-30").Do(t.Context()); return err }},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				t.Parallel()
@@ -275,6 +416,8 @@ func TestStocksService_Get(t *testing.T) {
 			t.Fatalf("Stocks.Get().Do() unexpected error: %v", err)
 		}
 		assertEqual(t, "Symbol", got.Symbol, "M&M")
+		assertNilPtr(t, "LastTradingDate", got.LastTradingDate)
+		assertNilPtr(t, "DelistingDate", got.DelistingDate)
 		assertPtrEqual(t, "Industry", got.Industry, "Passenger Cars & Utility Vehicles")
 		assertPtrEqual(t, "ListingDate", got.ListingDate, "1996-01-03")
 		assertPtrEqual(t, "FaceValue", got.FaceValue, 5.0)
@@ -324,6 +467,31 @@ func TestStocksService_Get(t *testing.T) {
 		if _, err := base.Do(t.Context()); err != nil {
 			t.Fatalf("base Stocks.Get().Do() unexpected error: %v", err)
 		}
+	})
+
+	t.Run("delisted_dates_decode", func(t *testing.T) {
+		t.Parallel()
+
+		c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+			assertRequest(t, r, "/v1/stocks/INE438A01022", nil, true)
+			writeJSON(t, w, http.StatusOK, `{
+				"symbol": "KFA",
+				"isin": "INE438A01022",
+				"company_name": "Kingfisher Airlines Ltd",
+				"exchange": "NSE",
+				"is_active": false,
+				"last_trading_date": "2015-06-22",
+				"delisting_date": "2018-05-30"
+			}`)
+		})
+
+		got, err := c.Stocks.Get("INE438A01022").Do(t.Context())
+		if err != nil {
+			t.Fatalf("Stocks.Get().Do() unexpected error: %v", err)
+		}
+		assertEqual(t, "IsActive", got.IsActive, false)
+		assertPtrEqual(t, "LastTradingDate", got.LastTradingDate, "2015-06-22")
+		assertPtrEqual(t, "DelistingDate", got.DelistingDate, "2018-05-30")
 	})
 
 	t.Run("api_not_found", func(t *testing.T) {

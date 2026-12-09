@@ -36,6 +36,8 @@ func TestStocksService_Shareholding(t *testing.T) {
 					{
 						"as_on_date": "2026-09-30",
 						"promoter_pct": 50.31,
+						"promoter_pledged_pct": 12.45,
+						"promoter_encumbered_pct": 15.8,
 						"public_pct": 49.69,
 						"employee_trust_pct": 0.0,
 						"fii_pct": 21.8,
@@ -43,9 +45,21 @@ func TestStocksService_Shareholding(t *testing.T) {
 						"mutual_funds_pct": 7.9,
 						"individuals_pct": 11.2,
 						"total_shares": 6766000000
+					},
+					{
+						"as_on_date": "2026-06-30",
+						"promoter_pct": 50.31,
+						"promoter_pledged_pct": 0.0,
+						"promoter_encumbered_pct": 0.0
+					},
+					{
+						"as_on_date": "2026-03-31",
+						"promoter_pct": 50.31,
+						"promoter_pledged_pct": null,
+						"promoter_encumbered_pct": null
 					}
 				],
-				"pagination": {"page": 1, "page_size": 20, "total_items": 1, "total_pages": 1}
+				"pagination": {"page": 1, "page_size": 20, "total_items": 3, "total_pages": 1}
 			}`)
 		})
 
@@ -54,10 +68,13 @@ func TestStocksService_Shareholding(t *testing.T) {
 		if err != nil {
 			t.Fatalf("derived Shareholding().Do() unexpected error: %v", err)
 		}
-		assertEqual(t, "len(Data)", len(got.Data), 1)
+		assertEqual(t, "len(Data)", len(got.Data), 3)
+
 		row := got.Data[0]
 		assertEqual(t, "AsOnDate", row.AsOnDate, "2026-09-30")
 		assertPtrEqual(t, "PromoterPct", row.PromoterPct, 50.31)
+		assertPtrEqual(t, "PromoterPledgedPct", row.PromoterPledgedPct, 12.45)
+		assertPtrEqual(t, "PromoterEncumberedPct", row.PromoterEncumberedPct, 15.8)
 		assertPtrEqual(t, "PublicPct", row.PublicPct, 49.69)
 		assertPtrEqual(t, "EmployeeTrustPct", row.EmployeeTrustPct, 0.0)
 		assertPtrEqual(t, "FIIPct", row.FIIPct, 21.8)
@@ -65,6 +82,14 @@ func TestStocksService_Shareholding(t *testing.T) {
 		assertPtrEqual(t, "MutualFundsPct", row.MutualFundsPct, 7.9)
 		assertPtrEqual(t, "IndividualsPct", row.IndividualsPct, 11.2)
 		assertPtrEqual(t, "TotalShares", row.TotalShares, 6766000000.0)
+
+		zeroRow := got.Data[1]
+		assertPtrEqual(t, "Data[1].PromoterPledgedPct", zeroRow.PromoterPledgedPct, 0.0)
+		assertPtrEqual(t, "Data[1].PromoterEncumberedPct", zeroRow.PromoterEncumberedPct, 0.0)
+
+		nullRow := got.Data[2]
+		assertNilPtr(t, "Data[2].PromoterPledgedPct", nullRow.PromoterPledgedPct)
+		assertNilPtr(t, "Data[2].PromoterEncumberedPct", nullRow.PromoterEncumberedPct)
 
 		if _, err := base.Do(t.Context()); err != nil {
 			t.Fatalf("base Shareholding().Do() unexpected error: %v", err)
@@ -316,6 +341,35 @@ func TestStocksService_CorporateActions(t *testing.T) {
 		if _, err := base.Do(t.Context()); err != nil {
 			t.Fatalf("base CorporateActions().Do() unexpected error: %v", err)
 		}
+	})
+
+	t.Run("preference_bonus_filter_and_decode", func(t *testing.T) {
+		t.Parallel()
+
+		c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+			assertRequest(t, r, "/v1/stocks/TVSHLTD/corporate-actions", url.Values{
+				"action_type": {"preference_bonus"},
+				"page":        {"1"},
+				"page_size":   {"50"},
+			}, true)
+			writeJSON(t, w, http.StatusOK, `{
+				"data": [
+					{
+						"action_type": "preference_bonus",
+						"subject": "Bonus Ncrps 46:1"
+					}
+				],
+				"pagination": {"page": 1, "page_size": 50, "total_items": 1, "total_pages": 1}
+			}`)
+		})
+
+		got, err := c.Stocks.CorporateActions("TVSHLTD").ActionType(" PREFERENCE_BONUS ").Do(t.Context())
+		if err != nil {
+			t.Fatalf("CorporateActions().Do() unexpected error: %v", err)
+		}
+		assertEqual(t, "len(Data)", len(got.Data), 1)
+		assertEqual(t, "Data[0].ActionType", got.Data[0].ActionType, "preference_bonus")
+		assertEqual(t, "Data[0].Subject", got.Data[0].Subject, "Bonus Ncrps 46:1")
 	})
 
 	t.Run("validation", func(t *testing.T) {
