@@ -81,6 +81,8 @@ type MFPortfolioSummary struct {
 	FundHouse    string         `json:"fund_house"`    // asset management company name
 	LatestMonth  *string        `json:"latest_month"`  // latest available disclosure month (YYYY-MM) or nil when unavailable
 	HoldingCount int            `json:"holding_count"` // number of holdings in the latest disclosed portfolio
+	FirstMonth   *string        `json:"first_month"`   // earliest available disclosure month including former names (YYYY-MM) or nil when unavailable
+	MonthsHeld   int            `json:"months_held"`   // total number of disclosed portfolio months held
 	FormerNames  []MFFormerName `json:"former_names"`  // earlier names used by the scheme
 }
 

@@ -12,6 +12,7 @@ import (
 // Allowlists define permitted parameter values and their canonical casing for [validateAllowed].
 var (
 	allowedExchanges         = []string{"NSE", "BSE"}
+	allowedStockStatuses     = []string{"listed", "delisted"}
 	allowedFilterOps         = []string{"gt", "lt", "gte", "lte", "eq"}
 	allowedSortOrders        = []string{"asc", "desc"}
 	allowedCompareSorts      = []string{"market_cap", "pe_ratio", "pb_ratio", "roe", "roce"}
@@ -23,6 +24,7 @@ var (
 	allowedActionTypes       = []string{
 		"dividend",
 		"bonus",
+		"preference_bonus",
 		"split",
 		"rights",
 		"buyback",

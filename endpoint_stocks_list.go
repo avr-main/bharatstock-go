@@ -22,15 +22,19 @@ const (
 // [RequestStocksList.Do], [RequestStocksList.Iter] or [RequestStocksList.All].
 // RequestStocksList is safe for concurrent use by multiple goroutines.
 type RequestStocksList struct {
-	client      *Client
-	page        int
-	pageSize    int
-	pageSizeSet bool
-	query       string
-	querySet    bool
-	sector      string
-	sectorSet   bool
-	activeOnly  bool
+	client       *Client
+	page         int
+	pageSize     int
+	pageSizeSet  bool
+	query        string
+	querySet     bool
+	sector       string
+	sectorSet    bool
+	activeOnly   bool
+	status       string
+	statusSet    bool
+	tradingOn    string
+	tradingOnSet bool
 }
 
 // List builds a [RequestStocksList] to list stocks, optionally filtered by search text, sector
@@ -82,6 +86,24 @@ func (rsl RequestStocksList) ActiveOnly(activeOnly bool) RequestStocksList {
 	return rsl
 }
 
+// Status filters stocks by listing status ("listed" or "delisted", case-insensitive).
+// When set, Status replaces [RequestStocksList.ActiveOnly] on the request.
+// "delisted" returns delisted companies ordered most recently traded first.
+func (rsl RequestStocksList) Status(status string) RequestStocksList {
+	rsl.status = status
+	rsl.statusSet = true
+	return rsl
+}
+
+// TradingOn filters to companies trading on a historical date (YYYY-MM-DD, from 2015-01-01).
+// Results include listed and delisted companies that traded on that date.
+// Requires a Developer plan or higher.
+func (rsl RequestStocksList) TradingOn(date string) RequestStocksList {
+	rsl.tradingOn = date
+	rsl.tradingOnSet = true
+	return rsl
+}
+
 // queryBuilder validates stock-list parameters and encodes them as URL query values.
 func (rsl RequestStocksList) queryBuilder() (url.Values, error) {
 	if err := validatePage(rsl.page, "RequestStocksList"); err != nil {
@@ -93,7 +115,15 @@ func (rsl RequestStocksList) queryBuilder() (url.Values, error) {
 	params := url.Values{}
 	params.Set("page", strconv.Itoa(rsl.page))
 	params.Set("page_size", strconv.Itoa(rsl.pageSize))
-	params.Set("active_only", strconv.FormatBool(rsl.activeOnly))
+	if rsl.statusSet {
+		status, err := validateAllowed(rsl.status, allowedStockStatuses, "RequestStocksList", "status")
+		if err != nil {
+			return nil, err
+		}
+		params.Set("status", status)
+	} else {
+		params.Set("active_only", strconv.FormatBool(rsl.activeOnly))
+	}
 	if rsl.querySet {
 		qry, err := validateQuery(rsl.query, "RequestStocksList", "query")
 		if err != nil {
@@ -108,6 +138,13 @@ func (rsl RequestStocksList) queryBuilder() (url.Values, error) {
 			return nil, err
 		}
 		params.Set("sector", sector)
+	}
+	if rsl.tradingOnSet {
+		tradingOn, err := validateDate(rsl.tradingOn, "RequestStocksList", "trading_on")
+		if err != nil {
+			return nil, err
+		}
+		params.Set("trading_on", tradingOn)
 	}
 	return params, nil
 }

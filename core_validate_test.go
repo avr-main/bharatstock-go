@@ -152,6 +152,11 @@ func TestValidateAllowed(t *testing.T) {
 		{name: "exact_upper", in: "NSE", allowed: allowedExchanges, want: "NSE"},
 		{name: "case_insensitive_trimmed", in: "  bse ", allowed: allowedExchanges, want: "BSE"},
 		{name: "canonical_lower", in: "ACQUISITION", allowed: allowedTransactionTypes, want: "acquisition"},
+		{name: "stock_status_listed", in: "listed", allowed: allowedStockStatuses, want: "listed"},
+		{name: "stock_status_delisted_normalized", in: "  DELISTED ", allowed: allowedStockStatuses, want: "delisted"},
+		{name: "stock_status_invalid", in: "active", allowed: allowedStockStatuses, wantErr: true},
+		{name: "stock_status_empty", in: "   ", allowed: allowedStockStatuses, wantErr: true},
+		{name: "action_type_preference_bonus", in: " PREFERENCE_BONUS ", allowed: allowedActionTypes, want: "preference_bonus"},
 		{name: "empty", in: "", allowed: allowedExchanges, wantErr: true},
 		{name: "unknown", in: "NASDAQ", allowed: allowedExchanges, wantErr: true},
 	}

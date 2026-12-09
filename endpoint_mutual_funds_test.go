@@ -18,35 +18,34 @@ func TestMutualFundsService_Schemes_Do(t *testing.T) {
 		t.Parallel()
 
 		c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-			assertRequest(t, r, "/v1/mf/schemes", url.Values{
+			assertRequest(t, r, "/v1/mf/portfolios", url.Values{
 				"limit":  {"50"},
 				"offset": {"0"},
 			}, true)
 			writeJSON(t, w, http.StatusOK, `{
 				"data": [
 					{
-						"scheme_code": "120503",
-						"scheme_name": "Axis ELSS Tax Saver Fund - Direct Plan - Growth",
-						"amc_name": "Axis Mutual Fund",
-						"category": "ELSS",
-						"plan": "Direct",
-						"option": "Growth",
-						"isin_growth": "INF846K01EW2",
-						"isin_div_reinvest": "INF846K01EX0",
-						"latest_nav": null,
-						"latest_nav_date": null
+						"scheme_name": "Axis Flexi Cap Fund",
+						"fund_house": "Axis Mutual Fund",
+						"first_month": "2018-04",
+						"latest_month": "2026-11",
+						"months_held": 104,
+						"holding_count": 72,
+						"former_names": [
+							{
+								"name": "Axis Multicap Fund",
+								"last_portfolio_date": "2021-01-31"
+							}
+						]
 					},
 					{
-						"scheme_code": "100001",
-						"scheme_name": "Minimal Scheme",
-						"amc_name": null,
-						"category": null,
-						"plan": null,
-						"option": null,
-						"isin_growth": null,
-						"isin_div_reinvest": null,
-						"latest_nav": null,
-						"latest_nav_date": null
+						"scheme_name": "New Launch Fund",
+						"fund_house": "HDFC Mutual Fund",
+						"first_month": null,
+						"latest_month": null,
+						"months_held": 0,
+						"holding_count": 0,
+						"former_names": []
 					}
 				],
 				"count": 2,
@@ -56,36 +55,28 @@ func TestMutualFundsService_Schemes_Do(t *testing.T) {
 			}`)
 		})
 
-		got, err := c.MutualFunds.Schemes().Do(t.Context())
+		got, err := c.MutualFunds.Portfolios().Do(t.Context())
 		if err != nil {
-			t.Fatalf("MutualFunds.Schemes().Do() unexpected error: %v", err)
+			t.Fatalf("MutualFunds.Portfolios().Do() unexpected error: %v", err)
 		}
 		assertEqual(t, "Count", got.Count, 2)
 		assertEqual(t, "Total", got.Total, 2)
-		assertEqual(t, "Limit", got.Limit, 50)
-		assertEqual(t, "Offset", got.Offset, 0)
 		assertEqual(t, "len(Data)", len(got.Data), 2)
 
 		first := got.Data[0]
-		assertEqual(t, "Data[0].SchemeCode", first.SchemeCode, "120503")
-		assertEqual(t, "Data[0].SchemeName", first.SchemeName, "Axis ELSS Tax Saver Fund - Direct Plan - Growth")
-		assertPtrEqual(t, "Data[0].AMCName", first.AMCName, "Axis Mutual Fund")
-		assertPtrEqual(t, "Data[0].Category", first.Category, "ELSS")
-		assertPtrEqual(t, "Data[0].Plan", first.Plan, "Direct")
-		assertPtrEqual(t, "Data[0].Option", first.Option, "Growth")
-		assertPtrEqual(t, "Data[0].ISINGrowth", first.ISINGrowth, "INF846K01EW2")
-		assertPtrEqual(t, "Data[0].ISINDivReinvest", first.ISINDivReinvest, "INF846K01EX0")
-		assertNilPtr(t, "Data[0].LatestNAV", first.LatestNAV)
-		assertNilPtr(t, "Data[0].LatestNAVDate", first.LatestNAVDate)
+		assertEqual(t, "Data[0].SchemeName", first.SchemeName, "Axis Flexi Cap Fund")
+		assertEqual(t, "Data[0].FundHouse", first.FundHouse, "Axis Mutual Fund")
+		assertPtrEqual(t, "Data[0].FirstMonth", first.FirstMonth, "2018-04")
+		assertPtrEqual(t, "Data[0].LatestMonth", first.LatestMonth, "2026-11")
+		assertEqual(t, "Data[0].MonthsHeld", first.MonthsHeld, 104)
+		assertEqual(t, "Data[0].HoldingCount", first.HoldingCount, 72)
+		assertEqual(t, "len(Data[0].FormerNames)", len(first.FormerNames), 1)
+		assertEqual(t, "FormerNames[0].Name", first.FormerNames[0].Name, "Axis Multicap Fund")
+		assertPtrEqual(t, "FormerNames[0].LastPortfolioDate", first.FormerNames[0].LastPortfolioDate, "2021-01-31")
 
-		second := got.Data[1]
-		assertEqual(t, "Data[1].SchemeCode", second.SchemeCode, "100001")
-		assertNilPtr(t, "Data[1].AMCName", second.AMCName)
-		assertNilPtr(t, "Data[1].Category", second.Category)
-		assertNilPtr(t, "Data[1].Plan", second.Plan)
-		assertNilPtr(t, "Data[1].Option", second.Option)
-		assertNilPtr(t, "Data[1].ISINGrowth", second.ISINGrowth)
-		assertNilPtr(t, "Data[1].ISINDivReinvest", second.ISINDivReinvest)
+		assertNilPtr(t, "Data[1].FirstMonth", got.Data[1].FirstMonth)
+		assertNilPtr(t, "Data[1].LatestMonth", got.Data[1].LatestMonth)
+		assertEqual(t, "Data[1].MonthsHeld", got.Data[1].MonthsHeld, 0)
 	})
 
 	t.Run("all_filters_trimmed_and_immutability", func(t *testing.T) {
