@@ -20,15 +20,17 @@ func (ss *StocksService) getClient() *Client {
 // StockSummary represents core listing metadata for one stock from GET /v1/search and GET /v1/stocks.
 // MarketCap is in INR (not INR crores).
 type StockSummary struct {
-	Symbol        string        `json:"symbol"`          // exchange ticker symbol
-	ISIN          string        `json:"isin"`            // International Securities Identification Number
-	CompanyName   string        `json:"company_name"`    // registered company name
-	Sector        *string       `json:"sector"`          // sector classification or nil when unavailable
-	Exchange      string        `json:"exchange"`        // listing exchange ("NSE" or "BSE")
-	IsActive      bool          `json:"is_active"`       // true when the listing is active
-	MarketCap     *float64      `json:"market_cap"`      // market capitalization in INR or nil when unavailable
-	MarketCapRank *int          `json:"market_cap_rank"` // market capitalization rank or nil when unavailable
-	DataCoverage  *DataCoverage `json:"data_coverage"`   // structural data availability flags or nil when omitted
+	Symbol          string        `json:"symbol"`            // exchange ticker symbol
+	ISIN            string        `json:"isin"`              // International Securities Identification Number
+	CompanyName     string        `json:"company_name"`      // registered company name
+	Sector          *string       `json:"sector"`            // sector classification or nil when unavailable
+	Exchange        string        `json:"exchange"`          // listing exchange ("NSE" or "BSE")
+	IsActive        bool          `json:"is_active"`         // true when the listing is active
+	LastTradingDate *string       `json:"last_trading_date"` // last trading session date for a delisted company (YYYY-MM-DD) or nil for listed
+	DelistingDate   *string       `json:"delisting_date"`    // formal exchange delisting date (YYYY-MM-DD), or nil when unavailable or listed
+	MarketCap       *float64      `json:"market_cap"`        // market capitalization in INR or nil when unavailable
+	MarketCapRank   *int          `json:"market_cap_rank"`   // market capitalization rank or nil when unavailable
+	DataCoverage    *DataCoverage `json:"data_coverage"`     // structural data availability flags or nil when omitted
 }
 
 // DataCoverage represents structural dataset coverage flags embedded in [StockSummary] and [StockDetail].
@@ -51,6 +53,8 @@ type StockDetail struct {
 	Sector            *string            `json:"sector"`              // sector classification or nil when unavailable
 	Exchange          string             `json:"exchange"`            // listing exchange ("NSE" or "BSE")
 	IsActive          bool               `json:"is_active"`           // true when the listing is active
+	LastTradingDate   *string            `json:"last_trading_date"`   // last trading session date for a delisted company (YYYY-MM-DD) or nil for listed
+	DelistingDate     *string            `json:"delisting_date"`      // formal exchange delisting date (YYYY-MM-DD), or nil when unavailable or listed
 	MarketCap         *float64           `json:"market_cap"`          // market capitalization in INR or nil when unavailable
 	MarketCapRank     *int               `json:"market_cap_rank"`     // market capitalization rank or nil when unavailable
 	DataCoverage      *DataCoverage      `json:"data_coverage"`       // structural data availability flags or nil when omitted
@@ -223,15 +227,17 @@ type ComparisonItem struct {
 // ShareholdingPatternItem represents one quarter shareholding breakdown from GET /v1/stocks/{ticker}/shareholding.
 // Data originates from NSE shareholding-pattern corporate filings.
 type ShareholdingPatternItem struct {
-	AsOnDate         string   `json:"as_on_date"`         // quarter-end filing date (YYYY-MM-DD)
-	PromoterPct      *float64 `json:"promoter_pct"`       // promoter shareholding percentage
-	PublicPct        *float64 `json:"public_pct"`         // public shareholding percentage
-	EmployeeTrustPct *float64 `json:"employee_trust_pct"` // employee benefit trust shareholding percentage
-	FIIPct           *float64 `json:"fii_pct"`            // foreign institutional investor shareholding percentage
-	DIIPct           *float64 `json:"dii_pct"`            // domestic institutional investor shareholding percentage
-	MutualFundsPct   *float64 `json:"mutual_funds_pct"`   // mutual fund shareholding percentage
-	IndividualsPct   *float64 `json:"individuals_pct"`    // individual investor shareholding percentage
-	TotalShares      *float64 `json:"total_shares"`       // total equity shares reported in the filing
+	AsOnDate              string   `json:"as_on_date"`              // quarter-end filing date (YYYY-MM-DD)
+	PromoterPct           *float64 `json:"promoter_pct"`            // promoter shareholding percentage
+	PublicPct             *float64 `json:"public_pct"`              // public shareholding percentage
+	EmployeeTrustPct      *float64 `json:"employee_trust_pct"`      // employee benefit trust shareholding percentage
+	FIIPct                *float64 `json:"fii_pct"`                 // foreign institutional investor shareholding percentage
+	DIIPct                *float64 `json:"dii_pct"`                 // domestic institutional investor shareholding percentage
+	MutualFundsPct        *float64 `json:"mutual_funds_pct"`        // mutual fund shareholding percentage
+	IndividualsPct        *float64 `json:"individuals_pct"`         // individual investor shareholding percentage
+	TotalShares           *float64 `json:"total_shares"`            // total equity shares reported in the filing
+	PromoterPledgedPct    *float64 `json:"promoter_pledged_pct"`    // shares pledged as a percentage of promoter holding
+	PromoterEncumberedPct *float64 `json:"promoter_encumbered_pct"` // shares encumbered as a percentage of promoter holding
 }
 
 // DailyPricePoint represents one trading session of historical EOD OHLCV, delivery
