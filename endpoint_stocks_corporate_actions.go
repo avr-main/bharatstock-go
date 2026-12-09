@@ -47,8 +47,8 @@ func (ss *StocksService) CorporateActions(ticker string) RequestStocksCorporateA
 }
 
 // ActionType filters corporate actions by normalized category (case-insensitive).
-// Permitted values are "dividend", "bonus", "split", "rights", "buyback", "merger", "demerger",
-// "scheme_of_arrangement", "capital_reduction", "consolidation", "delisting", "meeting",
+// Permitted values are "dividend", "bonus", "preference_bonus", "split", "rights", "buyback", "merger",
+// "demerger", "scheme_of_arrangement", "capital_reduction", "consolidation", "delisting", "meeting",
 // "resolution_plan", "interest_payment", "share_reissue" and "other".
 // When omitted, results include all action types.
 func (rsca RequestStocksCorporateActions) ActionType(actionType string) RequestStocksCorporateActions {
