@@ -88,24 +88,51 @@ type MFPortfolioSummary struct {
 
 // MFPortfolioHoldingsPage represents one page of monthly portfolio holdings from
 // GET /v1/mf/portfolios/{scheme_name}/holdings, including scheme rename metadata, disclosure dates,
-// and pagination bounds.
+// expense ratio data, and pagination bounds.
 //
 // A former scheme name resolves to the current scheme with ResolvedFrom set to the requested name.
 // When month targets a period covered by that former name, the API serves that history and sets
 // RenamedTo to the current scheme name.
+// The API sets RestatedOn only when holdings change after the initial load for that month.
 type MFPortfolioHoldingsPage struct {
 	SchemeName         string               `json:"scheme_name"`         // resolved scheme name
-	ResolvedFrom       *string              `json:"resolved_from"`       // requested former name when resolved to the current scheme or nil
-	RenamedTo          *string              `json:"renamed_to"`          // current scheme name when serving history for a former name or nil
+	ResolvedFrom       *string              `json:"resolved_from"`       // requested former name when resolved to the current scheme, or nil
+	RenamedTo          *string              `json:"renamed_to"`          // current scheme name when serving history for a former name, or nil
 	FormerNames        []MFFormerName       `json:"former_names"`        // earlier names used by the scheme
-	FundHouse          *string              `json:"fund_house"`          // asset management company name or nil when unavailable
-	PortfolioDate      *string              `json:"portfolio_date"`      // portfolio disclosure date (YYYY-MM-DD) or nil when unavailable
-	RestatedOn         *string              `json:"restated_on"`         // date of portfolio restatement (YYYY-MM-DD) or nil when not restated
-	PublishedAt        *string              `json:"published_at"`        // AMC disclosure publication date (YYYY-MM-DD) or nil when unavailable
-	DisclosureDeadline *string              `json:"disclosure_deadline"` // SEBI monthly disclosure deadline (YYYY-MM-DD) or nil when unavailable
-	CoveragePct        *float64             `json:"coverage_pct"`        // share of total portfolio AUM covered in percent or nil when unavailable
+	FundHouse          *string              `json:"fund_house"`          // asset management company name, or nil when unavailable
+	PortfolioDate      *string              `json:"portfolio_date"`      // portfolio disclosure date (YYYY-MM-DD), or nil when unavailable
+	RestatedOn         *string              `json:"restated_on"`         // date of portfolio restatement (YYYY-MM-DD), or nil when not restated
+	PublishedAt        *string              `json:"published_at"`        // AMC disclosure publication date (YYYY-MM-DD), or nil when unavailable
+	DisclosureDeadline *string              `json:"disclosure_deadline"` // SEBI monthly disclosure deadline (YYYY-MM-DD), or nil when unavailable
+	CoveragePct        *float64             `json:"coverage_pct"`        // share of total portfolio AUM covered in percent, or nil when unavailable
+	ExpenseRatio       *MFExpenseRatio      `json:"expense_ratio"`       // scheme expense ratio breakdown for the portfolio month, or nil when unavailable
 	Data               []MFPortfolioHolding `json:"data"`                // portfolio holdings on the current page
 	Pagination         Pagination           `json:"pagination"`          // pagination metadata for the response
+}
+
+// MFExpenseRatio represents monthly scheme expense ratios embedded in [MFPortfolioHoldingsPage].
+//
+// Figures run from June 2018 and update daily.
+// Before April 2026, BaseExpenseRatio reflects AMFI Base TER instead of SEBI BER, and Basis identifies
+// the reporting regime.
+// When a plan disclosure is unavailable, Regular or Direct is nil.
+type MFExpenseRatio struct {
+	Month   string              `json:"month"`   // portfolio month (YYYY-MM)
+	AsOf    string              `json:"as_of"`   // effective disclosure date (YYYY-MM-DD)
+	Basis   string              `json:"basis"`   // reporting basis (for example, "ber")
+	Regular *MFExpenseRatioPlan `json:"regular"` // regular plan expense ratio breakdown, or nil when unavailable
+	Direct  *MFExpenseRatioPlan `json:"direct"`  // direct plan expense ratio breakdown, or nil when unavailable
+}
+
+// MFExpenseRatioPlan represents expense ratio components in percent for one plan in [MFExpenseRatio].
+//
+// When a component is absent for a scheme or reporting basis, the corresponding pointer field is nil.
+type MFExpenseRatioPlan struct {
+	BaseExpenseRatio  *float64 `json:"base_expense_ratio"`  // base expense ratio (BER or AMFI Base TER) in percent
+	BrokerageCost     *float64 `json:"brokerage_cost"`      // brokerage cost component in percent
+	TransactionCost   *float64 `json:"transaction_cost"`    // transaction cost component in percent
+	StatutoryLevies   *float64 `json:"statutory_levies"`    // statutory levies component in percent
+	TotalExpenseRatio *float64 `json:"total_expense_ratio"` // total expense ratio in percent
 }
 
 // MFPortfolioHolding represents one instrument position in [MFPortfolioHoldingsPage] from

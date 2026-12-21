@@ -1280,6 +1280,79 @@ func TestStocksService_Financials(t *testing.T) {
 		}
 	})
 
+	t.Run("v012_period_label_associates_discontinued_leases_and_insurer_nulls", func(t *testing.T) {
+		t.Parallel()
+
+		c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+			assertRequest(t, r, "/v1/stocks/BHARTIARTL/financials", url.Values{
+				"period_type": {"quarterly"},
+				"page":        {"1"},
+				"page_size":   {"20"},
+			}, true)
+			writeJSON(t, w, http.StatusOK, `{
+				"data": [
+					{
+						"period_type": "quarterly",
+						"fiscal_year": "2026-27",
+						"quarter": "Q2",
+						"period_label": "H1",
+						"period_end_date": "2026-09-30",
+						"reported_period_days": 183,
+						"share_of_profit_associates": -1104200000,
+						"profit_from_discontinued_operations": 0,
+						"lease_liabilities_current": 92407000000,
+						"lease_liabilities_non_current": 644996000000
+					},
+					{
+						"period_type": "annual",
+						"fiscal_year": "2025-26",
+						"quarter": null,
+						"period_label": null,
+						"period_end_date": "2026-03-31",
+						"share_of_profit_associates": null,
+						"profit_from_discontinued_operations": 150160100000,
+						"total_assets": null,
+						"total_equity": null,
+						"equity_attributable_to_owners": null,
+						"minority_interest_balance": null,
+						"lease_liabilities_current": null,
+						"lease_liabilities_non_current": null,
+						"statement_format": "insurer"
+					}
+				],
+				"pagination": {"page": 1, "page_size": 20, "total_items": 2, "total_pages": 1}
+			}`)
+		})
+
+		got, err := c.Stocks.Financials("BHARTIARTL").Do(t.Context())
+		if err != nil {
+			t.Fatalf("Financials().Do() unexpected error: %v", err)
+		}
+		assertEqual(t, "len(Data)", len(got.Data), 2)
+
+		h1 := got.Data[0]
+		assertPtrEqual(t, "Data[0].Quarter", h1.Quarter, "Q2")
+		assertPtrEqual(t, "Data[0].PeriodLabel", h1.PeriodLabel, "H1")
+		assertPtrEqual(t, "Data[0].ReportedPeriodDays", h1.ReportedPeriodDays, 183)
+		assertPtrEqual(t, "Data[0].ShareOfProfitAssociates", h1.ShareOfProfitAssociates, -1104200000.0)
+		assertPtrEqual(t, "Data[0].ProfitFromDiscontinuedOperations", h1.ProfitFromDiscontinuedOperations, 0.0)
+		assertPtrEqual(t, "Data[0].LeaseLiabilitiesCurrent", h1.LeaseLiabilitiesCurrent, 92407000000.0)
+		assertPtrEqual(t, "Data[0].LeaseLiabilitiesNonCurrent", h1.LeaseLiabilitiesNonCurrent, 644996000000.0)
+
+		insurer := got.Data[1]
+		assertNilPtr(t, "Data[1].Quarter", insurer.Quarter)
+		assertNilPtr(t, "Data[1].PeriodLabel", insurer.PeriodLabel)
+		assertNilPtr(t, "Data[1].ShareOfProfitAssociates", insurer.ShareOfProfitAssociates)
+		assertPtrEqual(t, "Data[1].ProfitFromDiscontinuedOperations", insurer.ProfitFromDiscontinuedOperations, 150160100000.0)
+		assertNilPtr(t, "Data[1].TotalAssets", insurer.TotalAssets)
+		assertNilPtr(t, "Data[1].TotalEquity", insurer.TotalEquity)
+		assertNilPtr(t, "Data[1].EquityAttributableToOwners", insurer.EquityAttributableToOwners)
+		assertNilPtr(t, "Data[1].MinorityInterestBalance", insurer.MinorityInterestBalance)
+		assertNilPtr(t, "Data[1].LeaseLiabilitiesCurrent", insurer.LeaseLiabilitiesCurrent)
+		assertNilPtr(t, "Data[1].LeaseLiabilitiesNonCurrent", insurer.LeaseLiabilitiesNonCurrent)
+		assertPtrEqual(t, "Data[1].StatementFormat", insurer.StatementFormat, "insurer")
+	})
+
 	t.Run("pit_403_forbidden", func(t *testing.T) {
 		t.Parallel()
 

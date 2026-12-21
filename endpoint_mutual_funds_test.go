@@ -18,34 +18,35 @@ func TestMutualFundsService_Schemes_Do(t *testing.T) {
 		t.Parallel()
 
 		c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-			assertRequest(t, r, "/v1/mf/portfolios", url.Values{
+			assertRequest(t, r, "/v1/mf/schemes", url.Values{
 				"limit":  {"50"},
 				"offset": {"0"},
 			}, true)
 			writeJSON(t, w, http.StatusOK, `{
 				"data": [
 					{
-						"scheme_name": "Axis Flexi Cap Fund",
-						"fund_house": "Axis Mutual Fund",
-						"first_month": "2018-04",
-						"latest_month": "2026-11",
-						"months_held": 104,
-						"holding_count": 72,
-						"former_names": [
-							{
-								"name": "Axis Multicap Fund",
-								"last_portfolio_date": "2021-01-31"
-							}
-						]
+						"scheme_code": "120503",
+						"scheme_name": "Axis ELSS Tax Saver Fund - Direct Plan - Growth",
+						"amc_name": "Axis Mutual Fund",
+						"category": "ELSS",
+						"plan": "Direct",
+						"option": "Growth",
+						"isin_growth": "INF846K01EW2",
+						"isin_div_reinvest": null,
+						"latest_nav": null,
+						"latest_nav_date": null
 					},
 					{
-						"scheme_name": "New Launch Fund",
-						"fund_house": "HDFC Mutual Fund",
-						"first_month": null,
-						"latest_month": null,
-						"months_held": 0,
-						"holding_count": 0,
-						"former_names": []
+						"scheme_code": "120504",
+						"scheme_name": "Legacy Scheme",
+						"amc_name": null,
+						"category": null,
+						"plan": null,
+						"option": null,
+						"isin_growth": null,
+						"isin_div_reinvest": "INF846K01EX0",
+						"latest_nav": null,
+						"latest_nav_date": null
 					}
 				],
 				"count": 2,
@@ -55,28 +56,30 @@ func TestMutualFundsService_Schemes_Do(t *testing.T) {
 			}`)
 		})
 
-		got, err := c.MutualFunds.Portfolios().Do(t.Context())
+		got, err := c.MutualFunds.Schemes().Do(t.Context())
 		if err != nil {
-			t.Fatalf("MutualFunds.Portfolios().Do() unexpected error: %v", err)
+			t.Fatalf("MutualFunds.Schemes().Do() unexpected error: %v", err)
 		}
 		assertEqual(t, "Count", got.Count, 2)
 		assertEqual(t, "Total", got.Total, 2)
 		assertEqual(t, "len(Data)", len(got.Data), 2)
 
 		first := got.Data[0]
-		assertEqual(t, "Data[0].SchemeName", first.SchemeName, "Axis Flexi Cap Fund")
-		assertEqual(t, "Data[0].FundHouse", first.FundHouse, "Axis Mutual Fund")
-		assertPtrEqual(t, "Data[0].FirstMonth", first.FirstMonth, "2018-04")
-		assertPtrEqual(t, "Data[0].LatestMonth", first.LatestMonth, "2026-11")
-		assertEqual(t, "Data[0].MonthsHeld", first.MonthsHeld, 104)
-		assertEqual(t, "Data[0].HoldingCount", first.HoldingCount, 72)
-		assertEqual(t, "len(Data[0].FormerNames)", len(first.FormerNames), 1)
-		assertEqual(t, "FormerNames[0].Name", first.FormerNames[0].Name, "Axis Multicap Fund")
-		assertPtrEqual(t, "FormerNames[0].LastPortfolioDate", first.FormerNames[0].LastPortfolioDate, "2021-01-31")
+		assertEqual(t, "Data[0].SchemeCode", first.SchemeCode, "120503")
+		assertEqual(t, "Data[0].SchemeName", first.SchemeName, "Axis ELSS Tax Saver Fund - Direct Plan - Growth")
+		assertPtrEqual(t, "Data[0].AMCName", first.AMCName, "Axis Mutual Fund")
+		assertPtrEqual(t, "Data[0].Category", first.Category, "ELSS")
+		assertPtrEqual(t, "Data[0].Plan", first.Plan, "Direct")
+		assertPtrEqual(t, "Data[0].Option", first.Option, "Growth")
+		assertPtrEqual(t, "Data[0].ISINGrowth", first.ISINGrowth, "INF846K01EW2")
+		assertNilPtr(t, "Data[0].ISINDivReinvest", first.ISINDivReinvest)
+		assertNilPtr(t, "Data[0].LatestNAV", first.LatestNAV)
+		assertNilPtr(t, "Data[0].LatestNAVDate", first.LatestNAVDate)
 
-		assertNilPtr(t, "Data[1].FirstMonth", got.Data[1].FirstMonth)
-		assertNilPtr(t, "Data[1].LatestMonth", got.Data[1].LatestMonth)
-		assertEqual(t, "Data[1].MonthsHeld", got.Data[1].MonthsHeld, 0)
+		second := got.Data[1]
+		assertEqual(t, "Data[1].SchemeCode", second.SchemeCode, "120504")
+		assertNilPtr(t, "Data[1].AMCName", second.AMCName)
+		assertPtrEqual(t, "Data[1].ISINDivReinvest", second.ISINDivReinvest, "INF846K01EX0")
 	})
 
 	t.Run("all_filters_trimmed_and_immutability", func(t *testing.T) {
@@ -576,7 +579,9 @@ func TestMutualFundsService_Portfolios_Do(t *testing.T) {
 					{
 						"scheme_name": "Axis Flexi Cap Fund",
 						"fund_house": "Axis Mutual Fund",
+						"first_month": "2018-04",
 						"latest_month": "2026-11",
+						"months_held": 104,
 						"holding_count": 72,
 						"former_names": [
 							{
@@ -588,7 +593,9 @@ func TestMutualFundsService_Portfolios_Do(t *testing.T) {
 					{
 						"scheme_name": "New Launch Fund",
 						"fund_house": "HDFC Mutual Fund",
+						"first_month": null,
 						"latest_month": null,
+						"months_held": 0,
 						"holding_count": 0,
 						"former_names": []
 					}
@@ -611,13 +618,17 @@ func TestMutualFundsService_Portfolios_Do(t *testing.T) {
 		first := got.Data[0]
 		assertEqual(t, "Data[0].SchemeName", first.SchemeName, "Axis Flexi Cap Fund")
 		assertEqual(t, "Data[0].FundHouse", first.FundHouse, "Axis Mutual Fund")
+		assertPtrEqual(t, "Data[0].FirstMonth", first.FirstMonth, "2018-04")
 		assertPtrEqual(t, "Data[0].LatestMonth", first.LatestMonth, "2026-11")
+		assertEqual(t, "Data[0].MonthsHeld", first.MonthsHeld, 104)
 		assertEqual(t, "Data[0].HoldingCount", first.HoldingCount, 72)
 		assertEqual(t, "len(Data[0].FormerNames)", len(first.FormerNames), 1)
 		assertEqual(t, "FormerNames[0].Name", first.FormerNames[0].Name, "Axis Multicap Fund")
 		assertPtrEqual(t, "FormerNames[0].LastPortfolioDate", first.FormerNames[0].LastPortfolioDate, "2021-01-31")
 
+		assertNilPtr(t, "Data[1].FirstMonth", got.Data[1].FirstMonth)
 		assertNilPtr(t, "Data[1].LatestMonth", got.Data[1].LatestMonth)
+		assertEqual(t, "Data[1].MonthsHeld", got.Data[1].MonthsHeld, 0)
 	})
 
 	t.Run("filters_and_immutability", func(t *testing.T) {
@@ -776,6 +787,25 @@ func TestMutualFundsService_PortfolioHoldings_Do(t *testing.T) {
 				"published_at": "2026-11-09",
 				"disclosure_deadline": "2026-12-10",
 				"coverage_pct": 99.85,
+				"expense_ratio": {
+					"month": "2026-11",
+					"as_of": "2026-11-30",
+					"basis": "ber",
+					"regular": {
+						"base_expense_ratio": 1.51,
+						"brokerage_cost": 0.1,
+						"transaction_cost": 0.01,
+						"statutory_levies": 0.46,
+						"total_expense_ratio": 2.08
+					},
+					"direct": {
+						"base_expense_ratio": 0.41,
+						"brokerage_cost": 0.1,
+						"transaction_cost": 0.01,
+						"statutory_levies": 0.28,
+						"total_expense_ratio": 0.8
+					}
+				},
 				"data": [
 					{
 						"symbol": "HDFCBANK",
@@ -825,6 +855,28 @@ func TestMutualFundsService_PortfolioHoldings_Do(t *testing.T) {
 		assertPtrEqual(t, "PublishedAt", got.PublishedAt, "2026-11-09")
 		assertPtrEqual(t, "DisclosureDeadline", got.DisclosureDeadline, "2026-12-10")
 		assertPtrEqual(t, "CoveragePct", got.CoveragePct, 99.85)
+		if got.ExpenseRatio == nil {
+			t.Fatal("ExpenseRatio = nil, want non-nil")
+		}
+		assertEqual(t, "ExpenseRatio.Month", got.ExpenseRatio.Month, "2026-11")
+		assertEqual(t, "ExpenseRatio.AsOf", got.ExpenseRatio.AsOf, "2026-11-30")
+		assertEqual(t, "ExpenseRatio.Basis", got.ExpenseRatio.Basis, "ber")
+		if got.ExpenseRatio.Regular == nil {
+			t.Fatal("ExpenseRatio.Regular = nil, want non-nil")
+		}
+		assertPtrEqual(t, "ExpenseRatio.Regular.BaseExpenseRatio", got.ExpenseRatio.Regular.BaseExpenseRatio, 1.51)
+		assertPtrEqual(t, "ExpenseRatio.Regular.BrokerageCost", got.ExpenseRatio.Regular.BrokerageCost, 0.1)
+		assertPtrEqual(t, "ExpenseRatio.Regular.TransactionCost", got.ExpenseRatio.Regular.TransactionCost, 0.01)
+		assertPtrEqual(t, "ExpenseRatio.Regular.StatutoryLevies", got.ExpenseRatio.Regular.StatutoryLevies, 0.46)
+		assertPtrEqual(t, "ExpenseRatio.Regular.TotalExpenseRatio", got.ExpenseRatio.Regular.TotalExpenseRatio, 2.08)
+		if got.ExpenseRatio.Direct == nil {
+			t.Fatal("ExpenseRatio.Direct = nil, want non-nil")
+		}
+		assertPtrEqual(t, "ExpenseRatio.Direct.BaseExpenseRatio", got.ExpenseRatio.Direct.BaseExpenseRatio, 0.41)
+		assertPtrEqual(t, "ExpenseRatio.Direct.BrokerageCost", got.ExpenseRatio.Direct.BrokerageCost, 0.1)
+		assertPtrEqual(t, "ExpenseRatio.Direct.TransactionCost", got.ExpenseRatio.Direct.TransactionCost, 0.01)
+		assertPtrEqual(t, "ExpenseRatio.Direct.StatutoryLevies", got.ExpenseRatio.Direct.StatutoryLevies, 0.28)
+		assertPtrEqual(t, "ExpenseRatio.Direct.TotalExpenseRatio", got.ExpenseRatio.Direct.TotalExpenseRatio, 0.8)
 		assertEqual(t, "Pagination", got.Pagination, bharatstock.Pagination{
 			Page: 1, PageSize: 50, TotalItems: 2, TotalPages: 1,
 		})
@@ -875,6 +927,7 @@ func TestMutualFundsService_PortfolioHoldings_Do(t *testing.T) {
 					"published_at": null,
 					"disclosure_deadline": null,
 					"coverage_pct": null,
+					"expense_ratio": null,
 					"data": [],
 					"pagination": {"page": 2, "page_size": 100, "total_items": 0, "total_pages": 0}
 				}`)
@@ -895,11 +948,62 @@ func TestMutualFundsService_PortfolioHoldings_Do(t *testing.T) {
 		assertPtrEqual(t, "RenamedTo", got.RenamedTo, "New Fund")
 		assertNilPtr(t, "PortfolioDate", got.PortfolioDate)
 		assertNilPtr(t, "CoveragePct", got.CoveragePct)
+		assertNilPtr(t, "ExpenseRatio", got.ExpenseRatio)
 		assertEqual(t, "len(Data)", len(got.Data), 0)
 
 		if _, err := base.Do(t.Context()); err != nil {
 			t.Fatalf("base PortfolioHoldings().Do() unexpected error: %v", err)
 		}
+	})
+
+	t.Run("expense_ratio_base_ter_partial_plan_and_zero_components", func(t *testing.T) {
+		t.Parallel()
+
+		c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+			assertRequest(t, r, "/v1/mf/portfolios/Example%20Direct%20Fund/holdings", url.Values{
+				"month":     {"2025-03"},
+				"page":      {"1"},
+				"page_size": {"50"},
+			}, true)
+			writeJSON(t, w, http.StatusOK, `{
+				"scheme_name": "Example Direct Fund",
+				"data": [],
+				"pagination": {"page": 1, "page_size": 50, "total_items": 0, "total_pages": 0},
+				"expense_ratio": {
+					"month": "2025-03",
+					"as_of": "2025-03-31",
+					"basis": "base_ter",
+					"regular": null,
+					"direct": {
+						"base_expense_ratio": 0.35,
+						"brokerage_cost": null,
+						"transaction_cost": 0.0,
+						"statutory_levies": null,
+						"total_expense_ratio": 0.35
+					}
+				}
+			}`)
+		})
+
+		got, err := c.MutualFunds.PortfolioHoldings("Example Direct Fund").Month("2025-03").Do(t.Context())
+		if err != nil {
+			t.Fatalf("PortfolioHoldings().Do() unexpected error: %v", err)
+		}
+		if got.ExpenseRatio == nil {
+			t.Fatal("ExpenseRatio = nil, want non-nil")
+		}
+		assertEqual(t, "ExpenseRatio.Month", got.ExpenseRatio.Month, "2025-03")
+		assertEqual(t, "ExpenseRatio.AsOf", got.ExpenseRatio.AsOf, "2025-03-31")
+		assertEqual(t, "ExpenseRatio.Basis", got.ExpenseRatio.Basis, "base_ter")
+		assertNilPtr(t, "ExpenseRatio.Regular", got.ExpenseRatio.Regular)
+		if got.ExpenseRatio.Direct == nil {
+			t.Fatal("ExpenseRatio.Direct = nil, want non-nil")
+		}
+		assertPtrEqual(t, "ExpenseRatio.Direct.BaseExpenseRatio", got.ExpenseRatio.Direct.BaseExpenseRatio, 0.35)
+		assertNilPtr(t, "ExpenseRatio.Direct.BrokerageCost", got.ExpenseRatio.Direct.BrokerageCost)
+		assertPtrEqual(t, "ExpenseRatio.Direct.TransactionCost", got.ExpenseRatio.Direct.TransactionCost, 0.0)
+		assertNilPtr(t, "ExpenseRatio.Direct.StatutoryLevies", got.ExpenseRatio.Direct.StatutoryLevies)
+		assertPtrEqual(t, "ExpenseRatio.Direct.TotalExpenseRatio", got.ExpenseRatio.Direct.TotalExpenseRatio, 0.35)
 	})
 }
 
