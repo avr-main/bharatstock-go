@@ -210,13 +210,13 @@ type QuoteItem struct {
 
 // ComparisonItem represents one stock row in a peer comparison from GET /v1/stocks/compare.
 // Stocks without a computed metrics snapshot include nil ratio fields.
-// MarketCap is in INR crores.
+// MarketCap is in INR (not INR crores).
 type ComparisonItem struct {
 	Symbol      string   `json:"symbol"`       // exchange ticker symbol
 	CompanyName string   `json:"company_name"` // registered company name
 	Sector      *string  `json:"sector"`       // sector classification or nil when unavailable
 	Price       *float64 `json:"price"`        // latest closing price in INR
-	MarketCap   *float64 `json:"market_cap"`   // market capitalization in INR crores
+	MarketCap   *float64 `json:"market_cap"`   // market capitalization in INR
 	PERatio     *float64 `json:"pe_ratio"`     // price-to-earnings ratio
 	PBRatio     *float64 `json:"pb_ratio"`     // price-to-book ratio
 	ROE         *float64 `json:"roe"`          // return on equity
@@ -263,11 +263,13 @@ type DailyPricePoint struct {
 // Pointer fields are nil when a disclosure is absent or does not apply to StatementFormat.
 // Balance-sheet fields populate on annual rows and on half-year quarterly dates (30 September and 31 March).
 // Cash-flow fields populate only on annual rows and are nil on quarterly rows.
-// For general insurers, TotalAssets, TotalEquity, CurrentAssets and CurrentLiabilities are nil.
+// For general insurers, TotalAssets, TotalEquity, EquityAttributableToOwners,
+// MinorityInterestBalance, CurrentAssets, and CurrentLiabilities are nil.
 type FinancialPeriod struct {
 	PeriodType    string  `json:"period_type"`     // reporting period type ("quarterly" or "annual")
 	FiscalYear    string  `json:"fiscal_year"`     // fiscal year label
 	Quarter       *string `json:"quarter"`         // fiscal quarter label or nil for annual rows
+	PeriodLabel   *string `json:"period_label"`    // display label ("Q1"-"Q4", "H1"-"H2", or nil for annual periods)
 	PeriodEndDate string  `json:"period_end_date"` // reporting period end date (YYYY-MM-DD)
 
 	Revenue                                           *float64 `json:"revenue"`                                                // revenue from operations in INR
@@ -288,6 +290,8 @@ type FinancialPeriod struct {
 	DeferredTax                                       *float64 `json:"deferred_tax"`                                           // deferred tax expense in INR
 	TaxExpense                                        *float64 `json:"tax_expense"`                                            // total tax expense in INR
 	ProfitFromContinuingOperations                    *float64 `json:"profit_from_continuing_operations"`                      // profit from continuing operations in INR
+	ShareOfProfitAssociates                           *float64 `json:"share_of_profit_associates"`                             // as-filed share of profit or loss from associates and joint ventures in INR
+	ProfitFromDiscontinuedOperations                  *float64 `json:"profit_from_discontinued_operations"`                    // as-filed profit or loss from discontinued operations in INR
 	NetProfit                                         *float64 `json:"net_profit"`                                             // net profit for the period in INR
 	NetProfitAttributableToOwners                     *float64 `json:"net_profit_attributable_to_owners"`                      // net profit attributable to parent owners in INR
 	NetProfitAttributableToOwnersDerived              *bool    `json:"net_profit_attributable_to_owners_derived"`              // true when NetProfitAttributableToOwners was derived
@@ -302,7 +306,7 @@ type FinancialPeriod struct {
 	DilutedEPSAdjusted                                *float64 `json:"diluted_eps_adjusted"`                                   // corporate-action-adjusted diluted EPS in INR
 	EPSAdjustmentFactor                               *float64 `json:"eps_adjustment_factor"`                                  // adjustment factor applied to EPS
 	BasisChanged                                      *bool    `json:"basis_changed"`                                          // true when accounting or consolidation basis changed
-	EPSContradictsProfit                              *bool    `json:"eps_contradicts_profit"`                                 // true when reported EPS sign contradicts net profit
+	EPSContradictsProfit                              *bool    `json:"eps_contradicts_profit"`                                 // true when filed EPS is at least 20x away from net profit per share
 	PERatio                                           *float64 `json:"pe_ratio"`                                               // price-to-earnings ratio
 	PaidUpEquityCapital                               *float64 `json:"paid_up_equity_capital"`                                 // paid-up equity share capital in INR
 	FaceValuePerShare                                 *float64 `json:"face_value_per_share"`                                   // face value per equity share in INR
@@ -351,6 +355,8 @@ type FinancialPeriod struct {
 	DeferredTaxLiabilitiesNet        *float64 `json:"deferred_tax_liabilities_net"`        // net deferred tax liabilities in INR
 	ChangesInInventories             *float64 `json:"changes_in_inventories"`              // changes in inventories of finished goods and work-in-progress in INR
 	LeasePaymentsFinancing           *float64 `json:"lease_payments_financing"`            // principal lease payments in financing cash flow in INR
+	LeaseLiabilitiesCurrent          *float64 `json:"lease_liabilities_current"`           // current lease liabilities in INR (balance-sheet periods from March 2026)
+	LeaseLiabilitiesNonCurrent       *float64 `json:"lease_liabilities_non_current"`       // non-current lease liabilities in INR (balance-sheet periods from March 2026)
 	DebtServiceCoverageRatio         *float64 `json:"debt_service_coverage_ratio"`         // debt service coverage ratio
 	InterestServiceCoverageRatio     *float64 `json:"interest_service_coverage_ratio"`     // interest service coverage ratio
 
@@ -420,7 +426,7 @@ type CorporateActionItem struct {
 
 // RatioSnapshot represents valuation and profitability ratios from GET /v1/stocks/{ticker}/ratios.
 // Values come from the pre-computed metrics snapshot or use on-read computation as a fallback when no snapshot exists.
-// MarketCap is in INR crores.
+// MarketCap is in INR (not INR crores).
 type RatioSnapshot struct {
 	AsOfDate             string   `json:"as_of_date"`             // snapshot date (YYYY-MM-DD)
 	Price                *float64 `json:"price"`                  // closing price used for valuation ratios in INR
